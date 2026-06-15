@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光電工程發包與雙層貸款(空手套方案)財務精算器</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1250px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 25px; border-bottom: 3px solid #e74c3c; padding-bottom: 10px; }
+        h3 { color: #2c3e50; border-left: 5px solid #e74c3c; padding-left: 10px; margin-top: 35px; }
+        .section-box { background: #f8f9fa; border: 1px solid #e9ecef; padding: 20px; border-radius: 8px; margin-bottom: 25px; }
+        .section-title { font-size: 15px; font-weight: bold; color: #2c3e50; margin-bottom: 15px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 6px; color: #34495e; font-size: 13px; }
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        input:focus, select:focus { border-color: #e74c3c; outline: none; }
+        
+        /* 超強顯眼造價看板 */
+        .cost-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .cost-card { padding: 20px; border-radius: 10px; text-align: center; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .bg-pure-eng { background: linear-gradient(135deg, #2980b9, #3498db); border-bottom: 5px solid #1f618d; }
+        .bg-total-capex { background: linear-gradient(135deg, #27ae60, #2ecc71); border-bottom: 5px solid #1e8449; }
+        .cost-card-title { font-size: 14px; font-weight: 600; opacity: 0.9; margin-bottom: 8px; }
+        .cost-card-value { font-size: 28px; font-weight: bold; }
+        .cost-card-sub { font-size: 13px; opacity: 0.8; margin-top: 5px; }
+
+        .btn-calc { grid-column: 1 / -1; padding: 15px; background-color: #e74c3c; color: white; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .btn-calc:hover { background-color: #c0392b; }
+        
+        /* 財務版本卡片 */
+        .irr-compare-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .irr-card { padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); background: #fff; border-top: 6px solid #ccc; }
+        .card-cash { border-top-color: #34495e; background: #fdfefe; }
+        .card-loan { border-top-color: #f1c40f; background: #fefef5; }
+        .card-double { border-top-color: #9b59b6; background: #faf5ff; }
+        .irr-value { font-size: 32px; font-weight: bold; margin: 10px 0; }
+        .card-cash .irr-value { color: #34495e; }
+        .card-loan .irr-value { color: #f39c12; }
+        .card-double .irr-value { color: #9b59b6; }
+        .payback-badge { font-size: 14px; font-weight: bold; background: #fff; padding: 5px 12px; border-radius: 20px; display: inline-block; margin-top: 8px; border: 1px solid #ddd; }
+
+        .capex-box { background: #fff3cd; border: 1px solid #ffeeba; padding: 15px; border-radius: 6px; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #34495e; color: white; position: sticky; top: 0; }
+        tr:hover { background-color: #f8f9fa; }
+        .table-total-row { background-color: #eaedd0 !important; font-weight: bold; }
+        .text-right { text-align: right; }
+        .note { font-size: 11px; color: #7f8c8d; }
+        .scrollable-table { max-height: 400px; overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; margin-bottom: 25px; }
+        
+        #hvPanelGroup { display: none; background-color: #fce4d6; padding: 10px; border-radius: 6px; border-left: 4px solid #e06666; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>☀️ 太陽能案場純工程發包與雙層貸款(空手套)持有一體化精算器</h2>
+    
+    <div class="cost-dashboard" id="topDashboard" style="display: none;">
+        <div class="cost-card bg-pure-eng">
+            <div class="cost-card-title">🧾 1. 純工程發包總價 (已剔除開發費)</div>
+            <div class="cost-card-value" id="dashPureEng">NT$ 0</div>
+            <div class="cost-card-sub" id="dashPurePerKw">均價: 0 元/kW</div>
+        </div>
+        <div class="cost-card bg-total-capex">
+            <div class="cost-card-title">💰 2. 案場初期總投資額 (含開發費總造價 CAPEX)</div>
+            <div class="cost-card-value" id="dashTotalCapex">NT$ 0</div>
+            <div class="cost-card-sub" id="dashTotalPerKw">建置均價: 0 元/kW</div>
+        </div>
+    </div>
+
+    <div class="section-box">
+        <div class="section-title">🛠️ 1. 案場基本規格與工程發包明細</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>案場總容量 (kW)</label>
+                <input type="number" id="kw" step="0.001" value="240" oninput="checkCapacityHV()">
+            </div>
+            <div class="form-group">
+                <label>模組最新價格 (USD / W)</label>
+                <input type="number" id="moduleUsdW" step="0.001" value="0.150">
+            </div>
+            <div class="form-group">
+                <label>目前美金匯率</label>
+                <input type="number" id="exchangeRate" step="0.01" value="31.44">
+            </div>
+            <div class="form-group">
+                <label>建置形式</label>
+                <select id="type">
+                    <option value="flat">全平舖型</option>
+                    <option value="structure">鐵工鋼棚棚型</option>
+                    <option value="selfWeight">自重式型式 (+3000元/kW)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>防水工程單價 (元 / kW)</label>
+                <input type="number" id="waterPerKw" value="2917">
+            </div>
+            <div class="form-group">
+                <label>核算內部開發費單價 (元 / kW)</label>
+                <input type="number" id="devPerKw" value="6250">
+            </div>
+            
+            <div class="form-group" id="hvPanelGroup" style="grid-column: 1 / -1;">
+                <label style="color:#c00; font-weight:bold;">🚨 偵測案場容量超過 500kW！請輸入高壓盤體與高壓倂聯總價 (元)</label>
+                <input type="number" id="hvTotalCost" value="4000000" style="font-weight:bold; font-size:16px;">
+                <span class="note" style="color:#e06666; margin-top:3px;">※ 說明：案件大於 500kW 依台電法規需改走高壓引接，此處預設抓 400 萬總金額，計入發包清單。</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-box">
+        <div class="section-title">💰 2. 售電簽約與雙層貸款(槓桿/空手套)參數</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>設置地區 (自動對齊 Excel 發電量)</label>
+                <select id="region" onchange="updateSunHours()">
+                    <option value="3.54">雲林縣 (年約 1292 度/kWp)</option>
+                    <option value="3.45">台中市 (年約 1259 度/kWp)</option>
+                    <option value="3.65">彰化縣 (年約 1332 度/kWp)</option>
+                    <option value="3.12" selected>桃園市/北部 (年約 1139 度/kWp)</option>
+                    <option value="2.85">苗栗/新竹 (年約 1040 度/kWp)</option>
+                    <option value="3.58">高雄市 (年約 1307 度/kWp)</option>
+                    <option value="3.52">台南市 (年約 1285 度/kWp)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>手動修正日照時數 (小時/日)</label>
+                <input type="number" id="sunHours" step="0.01" value="3.12">
+            </div>
+            <div class="form-group">
+                <label>售電簽約單價 (元 / 度)</label>
+                <input type="number" id="electricityPrice" step="0.0001" value="5.2000">
+            </div>
+            <div class="form-group">
+                <label>屋頂租金比率 (%)</label>
+                <input type="number" id="rentRatio" step="0.1" value="9.2">
+            </div>
+            <div class="form-group">
+                <label>維運管理費率 (%)</label>
+                <input type="number" id="omRatio" step="0.1" value="8.0">
+            </div>
+            <div class="form-group">
+                <label>年度保險費率 (%)</label>
+                <input type="number" id="insuranceRatio" step="0.01" value="0.23">
+            </div>
+            
+            <div class="form-group" style="border-left: 3px solid #f1c40f; padding-left: 10px;">
+                <label style="color:#b7950b; font-weight:bold;">[層一] 光電專案貸款成數 (%)</label>
+                <input type="number" id="loanRatio" step="1" value="80">
+            </div>
+            <div class="form-group" style="border-left: 3px solid #f1c40f; padding-left: 10px;">
+                <label style="color:#b7950b;">光電專案貸款年限 (年)</label>
+                <input type="number" id="loanYears" step="1" value="15">
+            </div>
+            <div class="form-group" style="border-left: 3px solid #f1c40f; padding-left: 10px;">
+                <label style="color:#b7950b;">光電專案貸款利率 (%)</label>
+                <input type="number" id="loanRate" step="0.01" value="3.20">
+            </div>
+            
+            <div class="form-group" style="border-left: 3px solid #9b59b6; padding-left: 10px;">
+                <label style="color:#7d3c98; font-weight:bold;">[層二] 企業貸款自備款融資年限(年)</label>
+                <input type="number" id="corpLoanYears" step="1" value="7">
+            </div>
+            <div class="form-group" style="border-left: 3px solid #9b59b6; padding-left: 10px;">
+                <label style="color:#7d3c98; font-weight:bold;">[層二] 企業貸款自備款融資利率(%)</label>
+                <input type="number" id="corpLoanRate" step="0.01" value="4.00">
+            </div>
+        </div>
+
+        <div class="capex-box">
+            <div class="form-grid">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label style="color:#d35400; font-size:14px;">🔒 核心：光電案場投資總造價覆寫欄位 (CAPEX / 元)</label>
+                    <input type="number" id="overrideCapex" value="0" style="font-size:15px; font-weight:bold; border:2px solid #e67e22;">
+                    <span class="note" style="color:#e67e22; margin-top:4px;">※ 提示：此處若為 0 則依硬體明細推估（包含超過500kW的高壓引接費用）。若直接填入金額（如合約總價），下方財務流將強制以此為基底去跑全現金、專案借貸與雙貸空手套的財務模組。</span>
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn-calc" onclick="runUltimateFinancialPro()">🚀 一鍵精算：發包清單明細與三版本 IRR 看板</button>
+    </div>
+
+    <div class="results-section" id="resultsBlock" style="display:none;">
+        <h3>📊 全投資持有策略：三版本財務回報對比</h3>
+        <div class="irr-compare-container">
+            <div class="irr-card card-cash">
+                <div style="font-weight: bold; color: #34495e;">【 版本 A：全現金投入自持 】</div>
+                <div class="irr-value" id="cashIrrDisplay">0.00%</div>
+                <div class="note" id="cashSummaryText">-</div>
+                <div class="payback-badge" id="cashPaybackDisplay">-</div>
+            </div>
+            <div class="irr-card card-loan">
+                <div style="font-weight: bold; color: #f39c12;">【 版本 B：常規光電專案貸款 】</div>
+                <div class="irr-value" id="loanIrrDisplay">0.00%</div>
+                <div class="note" id="loanSummaryText">-</div>
+                <div class="payback-badge" id="loanPaybackDisplay">-</div>
+            </div>
+            <div class="irr-card card-double">
+                <div style="font-weight: bold; color: #9b59b6;">【 版本 C：空手套 (雙層借貸) 方案 】</div>
+                <div class="irr-value" id="doubleIrrDisplay">空手套成功</div>
+                <div class="note" id="doubleSummaryText">-</div>
+                <div class="payback-badge" id="doublePaybackDisplay" style="background-color: #f5eeff; border-color:#d2b4de; color:#7d3c98;">真正 0 元開局</div>
+            </div>
+        </div>
+
+        <h3>一、 發包工程部位款項核算明細表</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>項目部位</th>
+                    <th class="text-right">每 kW 單價基準 (元)</th>
+                    <th class="text-right">項目總金額 (元)</th>
+                    <th>超配配比與引接法規說明</th>
+                </tr>
+            </thead>
+            <tbody id="detailTbody"></tbody>
+        </table>
+
+        <h3>二、 版本 C 終極解密：空手套(雙層貸款) 20年逐年現金流平衡表</h3>
+        <span class="note" style="color:#7d3c98; display:block; margin-bottom:8px;">※ 說明：本表展示如何利用企業貸款把 20% 自備頭期款補足。第 0 年出資為 0 元，若下方「最終融資後淨利潤」每一年皆為正值，即可達成完美的「空手套白狼」資產自持。</span>
+        <div class="scrollable-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>年份</th>
+                        <th class="text-right">發電量 (度)</th>
+                        <th class="text-right">售電收入 (元)</th>
+                        <th class="text-right">租金維運產險總扣除</th>
+                        <th class="text-right">光電專案貸款本息(15年)</th>
+                        <th class="text-right">企業信貸貸款本息(7年)</th>
+                        <th class="text-right" style="background-color: #f5eeff;">融資後淨金流 (元)</th>
+                        <th class="text-right">累計盈餘餘額 (元)</th>
+                    </tr>
+                </thead>
+                <tbody id="doubleFlowTbody"></tbody>
+            </table>
+        </div>
+        
+        <h3>三、 輔助對照：版本 A 與 版本 B 基礎持有現金流表</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+            <div>
+                <h4 style="color:#34495e; margin:5px 0;">【版本A：純現金流一覽】</h4>
+                <div class="scrollable-table" style="max-height:250px;">
+                    <table>
+                        <thead><tr><th>年份</th><th class="text-right">淨金流 (元)</th><th class="text-right">累計餘額</th></tr></thead>
+                        <tbody id="cashFlowTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div>
+                <h4 style="color:#b7950b; margin:5px 0;">【版本B：單層專案貸現金流】</h4>
+                <div class="scrollable-table" style="max-height:250px;">
+                    <table>
+                        <thead><tr><th>年份</th><th class="text-right">本息合計</th><th class="text-right">融資後金流</th></tr></thead>
+                        <tbody id="loanFlowTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function checkCapacityHV() {
+        const kw = parseFloat(document.getElementById('kw').value) || 0;
+        const hvGroup = document.getElementById('hvPanelGroup');
+        if (kw > 500) {
+            hvGroup.style.display = 'flex';
+        } else {
+            hvGroup.style.display = 'none';
+        }
+    }
+
+    function calcIRR(cashflows) {
+        let min = -1.0, max = 10.0, guess = 0.1;
+        for (let i = 0; i < 1000; i++) {
+            let f = 0, df = 0;
+            for (let j = 0; j < cashflows.length; j++) {
+                f += cashflows[j] / Math.pow(1 + guess, j);
+                df -= j * cashflows[j] / Math.pow(1 + guess, j + 1);
+            }
+            let newGuess = guess - f / df;
+            if (Math.abs(newGuess - guess) < 1e-7) return newGuess * 100;
+            guess = newGuess;
+            if (guess < min || guess > max) guess = (min + max) / 2;
+        }
+        return null;
+    }
+
+    function updateSunHours() {
+        document.getElementById('sunHours').value = document.getElementById('region').value;
+    }
+
+    function runUltimateFinancialPro() {
+        const kw = parseFloat(document.getElementById('kw').value) || 0;
+        const moduleUsdW = parseFloat(document.getElementById('moduleUsdW').value) || 0;
+        const exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 0;
+        const type = document.getElementById('type').value;
+        const waterPerKw = parseFloat(document.getElementById('waterPerKw').value) || 0;
+        const devPerKw = parseFloat(document.getElementById('devPerKw').value) || 0;
+        const hvTotalCost = (kw > 500) ? (parseFloat(document.getElementById('hvTotalCost').value) || 0) : 0;
+
+        const sunHours = parseFloat(document.getElementById('sunHours').value) || 0;
+        const electricityPrice = parseFloat(document.getElementById('electricityPrice').value) || 0;
+        
+        const rentRatio = (parseFloat(document.getElementById('rentRatio').value) || 0) / 100;
+        const omRatio = (parseFloat(document.getElementById('omRatio').value) || 0) / 100;
+        const insuranceRatio = (parseFloat(document.getElementById('insuranceRatio').value) || 0) / 100;
+
+        const loanRatio = (parseFloat(document.getElementById('loanRatio').value) || 0) / 100;
+        const loanYears = parseInt(document.getElementById('loanYears').value) || 15;
+        const loanRate = (parseFloat(document.getElementById('loanRate').value) || 0) / 100;
+
+        const corpLoanYears = parseInt(document.getElementById('corpLoanYears').value) || 7;
+        const corpLoanRate = (parseFloat(document.getElementById('corpLoanRate').value) || 0) / 100;
+
+        let overrideCapex = parseFloat(document.getElementById('overrideCapex').value) || 0;
+
+        // --- 1. 發包造價明細模組演算 ---
+        const modulePerKwTwd = Math.round(moduleUsdW * 1000 * exchangeRate);
+        const totalModule = Math.round(kw * modulePerKwTwd);
+
+        let inv60 = Math.floor((kw / 1.1) / 60);
+        let rem = (kw / 1.1) % 60; let inv30 = 0;
+        if (rem > 0) { if (rem <= 30) inv30 = 1; else inv60 += 1; }
+        if (inv60 === 0 && inv30 === 0) inv30 = 1;
+        const totalInverter = (inv60 * 75000) + (inv30 * 37500);
+
+        let scale = 1.0;
+        if (kw > 0 && kw <= 30) scale = 2.0; else if (kw > 0 && kw <= 100) scale = 1.3;
+        let base = { bracket: 1450 * scale, panel: 950 * scale, wire: 1750 * scale, labor: 2800 * scale, fee: 450 * scale };
+        if (kw > 0 && kw <= 30) {
+            base.panel = Math.max(base.panel, 5500); base.fee = Math.max(base.fee, 4500);
+            base.wire = Math.max(base.wire, 4800); base.labor = Math.max(base.labor, 6000);
+        } else if (kw > 0 && kw <= 100) {
+            base.panel = Math.max(base.panel, 2200); base.fee = Math.max(base.fee, 1800);
+        }
+
+        let steelPerKw = 0; let steelTxt = "全平舖形式";
+        if (type === 'structure') {
+            steelPerKw = (kw <= 30) ? 5000 : (kw <= 100 ? 3000 : 1880); steelTxt = "鐵工棚架發包價";
+        } else if (type === 'selfWeight') {
+            steelPerKw = 3000; steelTxt = "自重式基礎與施工增幅費用";
+        }
+
+        const totalWater = Math.round(kw * waterPerKw);
+        const totalDev = Math.round(kw * devPerKw);
+        const totalSteel = Math.round(kw * steelPerKw);
+        const totalBracket = Math.round(kw * base.bracket);
+        const totalPanel = Math.round(kw * base.panel);
+        const totalWire = Math.round(kw * base.wire);
+        const totalLabor = Math.round(kw * base.labor);
+        const totalFee = Math.round(kw * base.fee);
+
+        // 核心加總
+        const autoPureEngine = totalModule + totalInverter + totalBracket + totalSteel + totalPanel + totalWire + totalLabor + totalFee + totalWater + hvTotalCost;
+        const autoTotalCapex = autoPureEngine + totalDev;
+
+        let finalCapex = overrideCapex > 0 ? overrideCapex : autoTotalCapex;
+        let finalPureEngine = overrideCapex > 0 ? (overrideCapex - totalDev) : autoPureEngine;
+
+        // 渲染上方突出醒目看板
+        document.getElementById('dashPureEng').innerText = "NT$ " + finalPureEngine.toLocaleString();
+        document.getElementById('dashPurePerKw').innerText = "每 kW 發包單價: " + Math.round(finalPureEngine / kw).toLocaleString() + " 元/kW";
+        document.getElementById('dashTotalCapex').innerText = "NT$ " + finalCapex.toLocaleString();
+        document.getElementById('dashTotalPerKw').innerText = "建置均價(含開發): " + Math.round(finalCapex / kw).toLocaleString() + " 元/kW";
+        document.getElementById('topDashboard').style.display = 'grid';
+
+        // 渲染發包表格
+        const detailTbody = document.getElementById('detailTbody');
+        detailTbody.innerHTML = "";
+        const items = [
+            { n: "1. 太陽能模組材料款", p: modulePerKwTwd, t: totalModule, d: "自訂美元單價換算基準" },
+            { n: "2. 逆變器變流器材料款", p: Math.round(totalInverter/kw)||0, t: totalInverter, d: `配比配置: 60kWx${inv60}台, 30kWx${inv30}台` },
+            { n: "3. 鋁擠型與結構支架", p: Math.round(base.bracket), t: totalBracket, d: "基礎支架結構材料" },
+            { n: "4. 設置形式工程(棚架/自重基礎)", p: steelPerKw, t: totalSteel, d: steelTxt },
+            { n: "5. 低壓配電盤與監控系統", p: Math.round(base.panel), t: totalPanel, d: "盤體與常規監控項目" },
+            { n: "6. 高壓盤體與高壓引接併聯工程", p: Math.round(hvTotalCost/kw)||0, t: hvTotalCost, d: kw > 500 ? "大於 500kW 自動引入高壓站設置款" : "未達 500kW 走低壓引接，免提列" },
+            { n: "7. 五金線槽與電線電纜", p: Math.round(base.wire), t: totalWire, d: "全場管線交連佈置耗材" },
+            { n: "8. 現場發包施工與配電工資", p: Math.round(base.labor), t: totalLabor, d: "施工工班直接發包款" },
+            { n: "9. 技師簽證與台電行政規費", p: Math.round(base.fee), t: totalFee, d: "結構與變電審查簽證規費" },
+            { n: "10. 防水工程款 (依單價換算)", p: waterPerKw, t: totalWater, d: "專案提列防水款" },
+            { n: "11. 核算內部開發費 (單價換算)", p: devPerKw, t: totalDev, d: "您端自行核算利潤與開發支出" }
+        ];
+        items.forEach(item => {
+            detailTbody.innerHTML += `<tr><td>${item.n}</td><td class="text-right">$${item.p.toLocaleString()}</td><td class="text-right">$${item.t.toLocaleString()}</td><td class="note">${item.d}</td></tr>`;
+        });
+        detailTbody.innerHTML += `<tr class="table-total-row"><td>✨ 工程預算小計 (純工程發包款)</td><td class="text-right">$${Math.round(finalPureEngine/kw).toLocaleString()}</td><td class="text-right">$${finalPureEngine.toLocaleString()}</td><td>剔除開發利潤之實際外包款總預算</td></tr>`;
+        detailTbody.innerHTML += `<tr class="table-total-row" style="background-color: #d5f5e3 !important;"><td>🏆 初期資本開銷總計 (總造價 CAPEX)</td><td class="text-right">$${Math.round(finalCapex/kw).toLocaleString()}</td><td class="text-right">$${finalCapex.toLocaleString()}</td><td>包含開發與特列項目之全案場總價值</td></tr>`;
+
+        // --- 2. 財務持有流演算 (對齊Excel) ---
+        const degRate = (100 - 87.8) / 35; // 35年87.8% 
+        
+        // 融資層一：光電貸
+        const loanAmt1 = finalCapex * loanRatio;
+        const equityAmt = finalCapex - loanAmt1;
+        let pmt1 = loanAmt1 * (loanRate * Math.pow(1 + loanRate, loanYears)) / (Math.pow(1 + loanRate, loanYears) - 1);
+        if(loanRatio===0 || loanRate===0) pmt1 = loanAmt1 / (loanYears || 1);
+
+        // 融資層二：企業信貸 (全貸頭期款金額 = equityAmt)
+        const loanAmt2 = equityAmt; 
+        let pmt2 = loanAmt2 * (corpLoanRate * Math.pow(1 + corpLoanRate, corpLoanYears)) / (Math.pow(1 + corpLoanRate, corpLoanYears) - 1);
+        if(corpLoanYears===0 || corpLoanRate===0) pmt2 = loanAmt2 / (corpLoanYears || 1);
+
+        let cashFlows = [-finalCapex], loanFlows = [-equityAmt], doubleFlows = [0]; // 版本C 第0年出資為0
+
+        const cashTbody = document.getElementById('cashFlowTbody');
+        const loanTbody = document.getElementById('loanFlowTbody');
+        const doubleTbody = document.getElementById('doubleFlowTbody');
+        cashTbody.innerHTML = ""; loanTbody.innerHTML = ""; doubleTbody.innerHTML = "";
+
+        // 第0年行
+        cashTbody.innerHTML += `<tr><td>第 0 年</td><td class="text-right" style="color:red;">-$${finalCapex.toLocaleString()}</td><td class="text-right">-$${finalCapex.toLocaleString()}</td></tr>`;
+        loanTbody.innerHTML += `<tr><td>第 0 年</td><td class="text-right">-$${Math.round(pmt1).toLocaleString()}</td><td class="text-right" style="color:red;">-$${equityAmt.toLocaleString()}</td></tr>`;
+        doubleTbody.innerHTML += `<tr><td>第 0 年 (空手套)</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right" style="color:purple; font-weight:bold;">$0 (免自備款)</td><td class="text-right">$0</td></tr>`;
+
+        const baseGen = kw * 365 * sunHours;
+        let cumCash = -finalCapex, cumLoan = -equityAmt, cumDouble = 0;
+        let pPay1 = -1, pPay2 = -1, pPay3 = -1;
+        
+        let remLoan1 = loanAmt1, remLoan2 = loanAmt2;
+
+        for (let y = 1; y <= 20; y++) {
+            let eff = (100 - (degRate * (y - 1))) / 100;
+            let currentGen = baseGen * eff;
+            let grossRev = currentGen * electricityPrice;
+
+            let rent = grossRev * rentRatio;
+            let om = grossRev * omRatio;
+            let ins = grossRev * insuranceRatio;
+            let recycle = (y <= 10) ? (kw * 100) : 0; 
+            let totalDeduction = rent + om + ins + recycle;
+            let netCash = grossRev - totalDeduction; // 版本A年淨收入
+
+            // 版本A
+            cumCash += netCash; cashFlows.push(netCash);
+            if (cumCash >= 0 && pPay1 === -1) pPay1 = y;
+            cashTbody.innerHTML += `<tr><td>第 ${y} 年</td><td class="text-right">+$${Math.round(netCash).toLocaleString()}</td><td class="text-right">${cumCash>=0?'+':''}$${Math.round(cumCash).toLocaleString()}</td></tr>`;
+
+            // 版本B
+            let intPaid1 = 0; let prinPaid1 = 0;
+            if (y <= loanYears) {
+                intPaid1 = remLoan1 * loanRate; prinPaid1 = pmt1 - intPaid1; remLoan1 -= prinPaid1;
+            }
+            let netLoanFlow = netCash - (prinPaid1 + intPaid1);
+            cumLoan += netLoanFlow; loanFlows.push(netLoanFlow);
+            if (cumLoan >= 0 && pPay2 === -1) pPay2 = y;
+            loanTbody.innerHTML += `<tr><td>第 ${y} 年</td><td class="text-right">$${Math.round(prinPaid1+intPaid1).toLocaleString()}</td><td class="text-right">+$${Math.round(netLoanFlow).toLocaleString()}</td></tr>`;
+
+            // 版本C：雙層融資 (空手套)
+            let intPaid2 = 0; let prinPaid2 = 0;
+            if (y <= corpLoanYears) {
+                intPaid2 = remLoan2 * corpLoanRate; prinPaid2 = pmt2 - intPaid2; remLoan2 -= prinPaid2;
+            }
+            
+            let totalPmt1 = prinPaid1 + intPaid1;
+            let totalPmt2 = prinPaid2 + intPaid2;
+            let netDoubleFlow = netCash - totalPmt1 - totalPmt2;
+            cumDouble += netDoubleFlow;
+            doubleFlows.push(netDoubleFlow);
+            if(cumDouble >= 0 && pPay3 === -1) pPay3 = y;
+
+            doubleTbody.innerHTML += `<tr>
+                <td>第 ${y} 年</td>
+                <td class="text-right">${Math.round(currentGen).toLocaleString()}</td>
+                <td class="text-right">$${Math.round(grossRev).toLocaleString()}</td>
+                <td class="text-right">$${Math.round(totalDeduction).toLocaleString()}</td>
+                <td class="text-right" style="color:#e67e22;">$${Math.round(totalPmt1).toLocaleString()} <span class="note">(本:${Math.round(prinPaid1)}/利:${Math.round(intPaid1)})</span></td>
+                <td class="text-right" style="color:#9b59b6;">$${Math.round(totalPmt2).toLocaleString()} <span class="note">(本:${Math.round(prinPaid2)}/利:${Math.round(intPaid2)})</span></td>
+                <td class="text-right" style="background-color:#f5eeff; font-weight:bold; color:green;">+$${Math.round(netDoubleFlow).toLocaleString()}</td>
+                <td class="text-right font-weight:bold;">${cumDouble>=0?'<span style="color:green;">+$'+Math.round(cumDouble).toLocaleString()+'</span>':'<span style="color:red;">-$'+Math.round(Math.abs(cumDouble)).toLocaleString()+'</span>'}</td>
+            </tr>`;
+        }
+
+        // 求解 IRR
+        const irrA = calcIRR(cashFlows);
+        const irrB = calcIRR(loanFlows);
+
+        document.getElementById('cashIrrDisplay').innerText = irrA ? irrA.toFixed(2) + "%" : "無法收斂";
+        document.getElementById('loanIrrDisplay').innerText = irrB ? irrB.toFixed(2) + "%" : "無法收斂";
+        
+        document.getElementById('cashSummaryText').innerHTML = `總投入: $${finalCapex.toLocaleString()} 元<br>首年淨利: $${Math.round(cashFlows[1]).toLocaleString()} 元`;
+        document.getElementById('loanSummaryText').innerHTML = `自備頭期款: $${equityAmt.toLocaleString()} 元<br>年還本息: $${Math.round(pmt1).toLocaleString()} 元`;
+        
+        document.getElementById('cashPaybackDisplay').innerText = pPay1 !== -1 ? `🎉 約 ${pPay1} 年完全回本` : "⚠️ 超過20年回本";
+        document.getElementById('loanPaybackDisplay').innerText = pPay2 !== -1 ? `🎉 約 ${pPay2} 年槓桿回本` : "⚠️ 超過20年回本";
+
+        // 版本C 看板渲染
+        let doubleSucess = true;
+        for(let f=1; f<doubleFlows.length; f++){
+            if(doubleFlows[f] < 0) doubleSucess = false;
+        }
+        if(doubleSucess) {
+            document.getElementById('doubleIrrDisplay').innerHTML = "空手套白狼 成功！";
+            document.getElementById('doubleSummaryText').innerHTML = `自籌金: <b>$0 元</b><br>20年累計滾存純利: <b style="color:#9b59b6;">$${Math.round(cumDouble).toLocaleString()}</b> 元`;
+        } else {
+            document.getElementById('doubleIrrDisplay').innerHTML = "有年度現流吃緊";
+            document.getElementById('doubleSummaryText').innerHTML = `前幾年發電可能不足支付雙層貸款<br>20年累計最終純利: $${Math.round(cumDouble).toLocaleString()} 元`;
+        }
+
+        document.getElementById('resultsBlock').style.display = 'block';
+        window.scrollTo({ top: document.getElementById('resultsBlock').offsetTop, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
